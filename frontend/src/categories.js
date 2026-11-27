@@ -12,4 +12,5 @@ const META = {
   Other: { Icon: Package, color: '#8a8f98' },
 };
 
+// Icon and colour for a category (neutral fallback for unknown ones).
 export const categoryMeta = (category) => META[category] ?? { Icon: Tag, color: '#8a8f98' };

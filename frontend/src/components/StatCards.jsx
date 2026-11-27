@@ -2,6 +2,7 @@ import { Minus, TrendingDown, TrendingUp } from 'lucide-react';
 import { categoryMeta } from '../categories';
 import { formatMoney, monthLabel, monthShort, pluralize, shiftMonth } from '../format';
 
+// Month-over-month change in spending, e.g. "23% more than Oct".
 function Delta({ total, previous, month }) {
   const prevLabel = monthShort(shiftMonth(month, -1));
   if (!previous) return <span className="muted">{total ? `No spending in ${prevLabel}` : '—'}</span>;
@@ -17,6 +18,7 @@ function Delta({ total, previous, month }) {
   );
 }
 
+// The four summary tiles for the selected month.
 export default function StatCards({ summary, month, stale }) {
   const { total = 0, count = 0, by_category: rows = [], previousTotal = 0 } = summary ?? {};
   const top = rows[0];

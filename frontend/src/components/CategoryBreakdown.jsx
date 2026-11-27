@@ -3,7 +3,8 @@ import { categoryMeta } from '../categories';
 import { formatMoney, monthLabel, pluralize } from '../format';
 import EmptyState from './EmptyState';
 
-// Ranked horizontal bars: names, amounts and shares are always visible, so colour is never the only cue.
+// Spending per category as ranked horizontal bars.
+// Names, amounts and shares are always visible, so colour is never the only cue.
 export default function CategoryBreakdown({ summary, month, stale }) {
   const rows = summary?.by_category ?? [];
   const total = summary?.total ?? 0;

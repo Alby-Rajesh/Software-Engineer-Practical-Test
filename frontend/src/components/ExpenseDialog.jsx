@@ -4,6 +4,7 @@ import { CURRENCY_SYMBOL, today } from '../format';
 import { LIMITS, normalizeAmount, validateExpense } from '../validate';
 import Modal from './Modal';
 
+// Form field with a label, optional hint and error message.
 function Field({ id, label, hint, error, children }) {
   return (
     <div className="field">
@@ -17,6 +18,7 @@ function Field({ id, label, hint, error, children }) {
   );
 }
 
+// Add/edit form: validates locally, then calls onSave and shows any server errors.
 function ExpenseForm({ expense, categories, onSave, onCancel }) {
   const [form, setForm] = useState(() =>
     expense
@@ -26,12 +28,15 @@ function ExpenseForm({ expense, categories, onSave, onCancel }) {
   const [errors, setErrors] = useState({});
   const [saving, setSaving] = useState(false);
 
+  // Set one field and clear its error.
   const update = (field, value) => {
     setForm((f) => ({ ...f, [field]: value }));
     setErrors((e) => ({ ...e, [field]: undefined, form: undefined }));
   };
+  // onChange handler for an input bound to `field`.
   const set = (field) => (e) => update(field, e.target.value);
 
+  // Validate and save; on failure keep the dialog open and show the errors.
   async function submit(e) {
     e.preventDefault();
     const found = validateExpense(form);
@@ -108,6 +113,7 @@ function ExpenseForm({ expense, categories, onSave, onCancel }) {
   );
 }
 
+// Dialog that opens a fresh form for a new or an existing expense.
 export default function ExpenseDialog({ open, expense, categories, onClose, onSave }) {
   return (
     <Modal

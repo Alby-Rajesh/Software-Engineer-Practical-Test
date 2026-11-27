@@ -3,6 +3,7 @@ import { categoryMeta } from '../categories';
 import { formatDate, formatMoney, pluralize } from '../format';
 import EmptyState from './EmptyState';
 
+// Expense table, plus the loading, empty, no-match and invalid-range states.
 export default function ExpenseTable({
   expenses, loading, hasFilters, rangeError, onAdd, onEdit, onDelete, onClearFilters,
 }) {

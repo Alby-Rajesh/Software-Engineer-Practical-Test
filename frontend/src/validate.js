@@ -3,8 +3,10 @@ import { today } from './format';
 // Mirrors the backend rules so users get instant feedback; the server still validates.
 export const LIMITS = { title: 100, note: 500, amount: 1_000_000_000 };
 
+// Strip spaces and thousands separators from a typed amount.
 export const normalizeAmount = (value) => String(value).trim().replace(/,/g, '');
 
+// Check the form; returns { field: message } for each problem (an empty object means valid).
 export function validateExpense(form) {
   const errors = {};
 
@@ -29,5 +31,6 @@ export function validateExpense(form) {
   return errors;
 }
 
+// Return an error message if the 'from' date is after the 'to' date.
 export const validateRange = ({ from, to }) =>
   from && to && from > to ? "'From' date must be on or before the 'To' date." : '';

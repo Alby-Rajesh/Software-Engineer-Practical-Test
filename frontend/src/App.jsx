@@ -11,6 +11,7 @@ import Filters, { EMPTY_FILTERS } from './components/Filters';
 import StatCards from './components/StatCards';
 import Toast from './components/Toast';
 
+// Return `value` only after it has stopped changing for `delay` ms.
 function useDebounced(value, delay) {
   const [debounced, setDebounced] = useState(value);
   useEffect(() => {
@@ -20,6 +21,7 @@ function useDebounced(value, delay) {
   return debounced;
 }
 
+// Main page: owns all data and state, and wires the components together.
 export default function App() {
   const [categories, setCategories] = useState([]);
   const [expenses, setExpenses] = useState([]);
@@ -37,9 +39,12 @@ export default function App() {
   const rangeError = validateRange(filters);
   const hasFilters = Object.values(filters).some((v) => v.trim());
   const summaryStale = summary && summary.month !== month;
+  // Refetch the list and summary.
   const reload = () => setVersion((v) => v + 1);
+  // Show a toast message.
   const notify = (text, type = 'success') => setToast({ text, type, id: Date.now() });
 
+  // Load the category list once (retried by the Retry button if it failed).
   useEffect(() => {
     if (categories.length) return;
     api.categories().then(setCategories).catch((err) => setLoadError(err.message));
@@ -70,6 +75,7 @@ export default function App() {
     return () => ctrl.abort();
   }, [month, version]);
 
+  // Create or update an expense from the dialog; validation errors are rethrown to the form.
   async function handleSave(payload) {
     const editing = dialog?.expense;
     try {
@@ -84,6 +90,7 @@ export default function App() {
     reload();
   }
 
+  // Delete an expense after confirmation, then refresh.
   async function handleDelete(expense) {
     try {
       await api.remove(expense.id);
@@ -95,6 +102,7 @@ export default function App() {
     reload();
   }
 
+  // Open the dialog for a new expense.
   const openNew = () => setDialog({ expense: null });
 
   return (

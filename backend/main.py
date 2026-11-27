@@ -38,6 +38,7 @@ FIELD_ERRORS = {
 }
 
 
+# Request body for creating or updating an expense; pydantic validates every field.
 class ExpenseIn(BaseModel):
     model_config = ConfigDict(str_strip_whitespace=True)
 
@@ -47,6 +48,7 @@ class ExpenseIn(BaseModel):
     date: dt.date
     note: str = Field(default="", max_length=500)
 
+    # Reject dates before 1900 or in the future.
     @field_validator("date")
     @classmethod
     def date_in_range(cls, value):
@@ -57,11 +59,12 @@ class ExpenseIn(BaseModel):
             raise ValueError("Date can't be in the future.")
         return value
 
+    # Convert to a database row; money is stored as integer paise to avoid float rounding.
     def to_row(self):
-        # Money is stored as integer minor units to avoid float rounding.
         return (self.title, int(self.amount * 100), self.category, self.date.isoformat(), self.note)
 
 
+# An expense as returned by the API.
 class Expense(BaseModel):
     id: int
     title: str
@@ -71,12 +74,14 @@ class Expense(BaseModel):
     note: str
 
 
+# One category's total and number of expenses within a month.
 class CategoryTotal(BaseModel):
     category: str
     total: float
     count: int
 
 
+# Monthly summary: overall total, count and per-category breakdown.
 class Summary(BaseModel):
     month: str
     total: float
@@ -84,12 +89,14 @@ class Summary(BaseModel):
     by_category: list[CategoryTotal]
 
 
+# Convert a database row into an Expense (paise -> rupees).
 def to_expense(row):
     data = dict(row)
     data["amount"] = data.pop("amount_cents") / 100
     return Expense(**data)
 
 
+# Load one expense by id, or raise 404 if it doesn't exist.
 def fetch_expense(db, expense_id):
     row = db.execute("SELECT * FROM expenses WHERE id = ?", (expense_id,)).fetchone()
     if row is None:
@@ -97,6 +104,7 @@ def fetch_expense(db, expense_id):
     return to_expense(row)
 
 
+# Build the FastAPI app: set up the database, register the routes and serve the frontend.
 def create_app(database: str | None = None) -> FastAPI:
     app = FastAPI(title="Expense Tracker API")
     app.state.database = database or os.environ.get(
@@ -104,9 +112,9 @@ def create_app(database: str | None = None) -> FastAPI:
     )
     init_db(app.state.database)
 
+    # Turn pydantic validation errors into {"errors": {field: message}} with readable messages.
     @app.exception_handler(RequestValidationError)
     async def validation_error(_request, exc):
-        # Flatten pydantic errors to {"errors": {field: message}} for the form.
         errors = {}
         for err in exc.errors():
             loc = err["loc"]
@@ -118,10 +126,12 @@ def create_app(database: str | None = None) -> FastAPI:
             errors.setdefault(field, message)
         return JSONResponse({"errors": errors}, status_code=400)
 
+    # Return the list of allowed categories.
     @app.get("/api/categories")
     def categories() -> list[str]:
         return CATEGORIES
 
+    # List expenses newest first, optionally filtered by category, date range and title.
     @app.get("/api/expenses")
     def list_expenses(
         db: Db,
@@ -150,6 +160,7 @@ def create_app(database: str | None = None) -> FastAPI:
         sql += " ORDER BY date DESC, id DESC"
         return [to_expense(r) for r in db.execute(sql, args)]
 
+    # Create a new expense.
     @app.post("/api/expenses", status_code=201)
     def create_expense(expense: ExpenseIn, db: Db) -> Expense:
         cur = db.execute(
@@ -159,6 +170,7 @@ def create_app(database: str | None = None) -> FastAPI:
         db.commit()
         return fetch_expense(db, cur.lastrowid)
 
+    # Replace an existing expense; 404 if it doesn't exist.
     @app.put("/api/expenses/{expense_id}")
     def update_expense(expense_id: int, expense: ExpenseIn, db: Db) -> Expense:
         cur = db.execute(
@@ -170,6 +182,7 @@ def create_app(database: str | None = None) -> FastAPI:
             raise HTTPException(status_code=404, detail="Expense not found")
         return fetch_expense(db, expense_id)
 
+    # Delete an expense; 404 if it doesn't exist.
     @app.delete("/api/expenses/{expense_id}", status_code=204)
     def delete_expense(expense_id: int, db: Db):
         cur = db.execute("DELETE FROM expenses WHERE id = ?", (expense_id,))
@@ -178,6 +191,7 @@ def create_app(database: str | None = None) -> FastAPI:
             raise HTTPException(status_code=404, detail="Expense not found")
         return Response(status_code=204)
 
+    # Total, count and per-category breakdown for a month (defaults to the current month).
     @app.get("/api/summary")
     def summary(
         db: Db,
@@ -202,6 +216,7 @@ def create_app(database: str | None = None) -> FastAPI:
     if FRONTEND_DIST.is_dir():
         app.mount("/", StaticFiles(directory=FRONTEND_DIST, html=True), name="frontend")
     else:
+        # Without a frontend build, send visitors to the API docs instead.
         @app.get("/", include_in_schema=False)
         def root():
             return RedirectResponse("/docs")
@@ -209,6 +224,7 @@ def create_app(database: str | None = None) -> FastAPI:
     return app
 
 
+# Install frontend packages (first run only) and build the React app into frontend/dist.
 def build_frontend():
     npm = shutil.which("npm")
     if not npm:
@@ -221,6 +237,7 @@ def build_frontend():
     subprocess.run([npm, "run", "build"], cwd=FRONTEND, check=True)
 
 
+# Entry point: build the frontend, then start the server on port 8000 with auto-reload.
 if __name__ == "__main__":
     import uvicorn
 

@@ -1,3 +1,4 @@
+// Centred placeholder with an icon, title, text and optional action button.
 export default function EmptyState({ Icon, title, text, children, small }) {
   return (
     <div className={`empty${small ? ' small' : ''}`}>

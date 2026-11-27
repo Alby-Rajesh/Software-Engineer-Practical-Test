@@ -2,7 +2,9 @@ import { Search, X } from 'lucide-react';
 
 export const EMPTY_FILTERS = { q: '', category: '', from: '', to: '' };
 
+// Search, category and date-range controls above the expense table.
 export default function Filters({ categories, filters, onChange, rangeError }) {
+  // onChange handler that updates one filter field.
   const set = (field) => (e) => onChange({ ...filters, [field]: e.target.value });
   const active = Object.values(filters).some((v) => v.trim());
 

@@ -2,9 +2,11 @@ import { useState } from 'react';
 import { formatMoney } from '../format';
 import Modal from './Modal';
 
+// Confirmation dialog shown before deleting an expense.
 export default function ConfirmDialog({ expense, onCancel, onConfirm }) {
   const [busy, setBusy] = useState(false);
 
+  // Run the delete, disabling the button while it's in progress.
   async function confirm() {
     setBusy(true);
     await onConfirm(expense);

@@ -6,6 +6,7 @@ export default function Modal({ open, onClose, title, description, size = 'md', 
   const ref = useRef(null);
   const titleId = useId();
 
+  // Open or close the native dialog when `open` changes, focusing the marked field.
   useEffect(() => {
     const dialog = ref.current;
     if (open && !dialog.open) {
